@@ -45,7 +45,7 @@ func UTCOffset(s string) bool {
 // RFC3339 checks an RFC 3339 timestamp in Go's time.Time range. Lowercase t/z
 // are accepted; leap-second notation is not supported by time.Time.
 func RFC3339(s string) bool {
-	if !timestampPattern.MatchString(s) || !Date(s[:10]) {
+	if !timestampPattern.MatchString(s) {
 		return false
 	}
 	s = strings.ToUpper(s)

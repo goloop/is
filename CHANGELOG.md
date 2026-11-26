@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.4.1] - 2026-11-26
 
-Reject URLs with a port but no hostname.
+Reject URLs with a port but no hostname. Accept year zero in RFC 3339 timestamps.
 
 ## [2.4.0] - 2026-10-24
 
