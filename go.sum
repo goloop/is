@@ -2,5 +2,7 @@ github.com/goloop/g/v2 v2.3.0 h1:vF9gdehSx/Mw4TlJyT0FaRmIAp0n9nA+e+HlXH8APB4=
 github.com/goloop/g/v2 v2.3.0/go.mod h1:+Ge3HAtawvwcMzYPndp7T7+VX/+XU+Q0vf1oKM7ofo8=
 github.com/goloop/g/v2 v2.3.2-0.20261126061214-b93c8270b20c h1:0d85u5NcA/Jfd4ReaVOdTXIVPwJYWy8tcIsQUfy+vwk=
 github.com/goloop/g/v2 v2.3.2-0.20261126061214-b93c8270b20c/go.mod h1:+Ge3HAtawvwcMzYPndp7T7+VX/+XU+Q0vf1oKM7ofo8=
+github.com/goloop/g/v2 v2.3.2 h1:FX5X9nqpx0d5rZ92j/w3vpP72HK5YHz0MLRQb57yVG0=
+github.com/goloop/g/v2 v2.3.2/go.mod h1:+Ge3HAtawvwcMzYPndp7T7+VX/+XU+Q0vf1oKM7ofo8=
 github.com/goloop/trit/v2 v2.2.0 h1:LWmuXNUO1T8OneIel6txIz5X3HGC6lElySJkiUcdzVU=
 github.com/goloop/trit/v2 v2.2.0/go.mod h1:L1IJvAXSzJm/A0yiR5hklDWLqipn/GNCYbTewxH5T6M=

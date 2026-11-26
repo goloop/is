@@ -163,7 +163,7 @@ func Numeric(s string) bool  func Decimal(s string) bool  func Float(s string) b
 ```
 
 Character-class predicates over the whole string. `Alpha` is letters only,
-`Alnum` letters and digits, `Digit` ASCII digits, `Lower`/`Upper`/`Title` case
+`Alnum` Unicode letters and numbers, `Digit` Unicode decimal digits (`Decimal` checks ASCII digits), `Lower`/`Upper`/`Title` case
 checks, `Space` whitespace. `Numeric` accepts only true decimal digits (Unicode
 category `Nd`) — letter-based numerals, CJK/Roman numerals and lone signs are
 rejected. `Decimal` and `Float` validate numeric literals.
@@ -282,3 +282,7 @@ Add structured format validators and enforce national IBAN grammar. See FORMATS.
 
 See [FORMATS.md](FORMATS.md) for dates, network prefixes, identifier checksums,
 regional codes, technical formats and the source versions of reference catalogs.
+
+## Usage notes
+
+Digit accepts Unicode decimal digits. Decimal accepts ASCII digits. Even and Odd reject fractional values unless explicitly asked to truncate, and always reject non-finite values.

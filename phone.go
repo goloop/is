@@ -58,28 +58,9 @@ func IMSI(imsi string) bool {
 	return len(imsi) == 15 && isASCIIDigits(imsi)
 }
 
-// IMEI validates whether a given string is a valid International Mobile
-// Equipment Identity (IMEI). It uses the Luhn algorithm for verification.
-//
-// The value cannot contain characters other than numbers.
-//
-// The function takes as input a string 'v' representing a potential IMEI
-// number, which could include spaces, dots, hyphens, or newline characters
-// as separators. These are removed from the input string to obtain the raw
-// number.
-//
-// The Luhn algorithm is then applied to this raw number to check its validity.
-// This involves iterating over each digit in the number. If the digit is
-// at an even-indexed position in the string (where the first position is
-// considered index 1), its value is added directly to a running sum.
-// If the digit is at an odd-indexed position, it is doubled.
-// If the result of this doubling is greater than 9, 9 is subtracted from it.
-// This resultant value is then added to the sum.
-//
-// After all digits have been processed, the function checks if the total
-// sum is a multiple of 10. If it is, the function returns true, indicating
-// that the input string is a valid IMEI.
-// Otherwise, it returns false.
+// IMEI reports whether the input is a 15-digit IMEI with a valid Luhn check
+// digit. A string must contain only ASCII digits. An int64 is checked using
+// its decimal representation.
 //
 // Example usage:
 //

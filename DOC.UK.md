@@ -160,7 +160,7 @@ func Numeric(s string) bool  func Decimal(s string) bool  func Float(s string) b
 ```
 
 Предикати символьного класу над усім рядком. `Alpha` — лише літери, `Alnum` —
-літери й цифри, `Digit` — ASCII-цифри, `Lower`/`Upper`/`Title` — регістр,
+літери й цифри, `Digit` — Unicode-цифри, `Lower`/`Upper`/`Title` — регістр,
 `Space` — пробіли. `Numeric` приймає лише справжні десяткові цифри (Unicode-
 категорія `Nd`) — літерні нумерали, CJK/римські цифри й самотні знаки
 відхиляються. `Decimal` і `Float` перевіряють числові літерали.
@@ -279,3 +279,7 @@ IBAN вимагає цифри у двох контрольних позиція
 
 Контракти дат, мережевих форматів, ISBN/GTIN, country/currency codes,
 postal codes і технічних форматів: [FORMATS.md](FORMATS.md).
+
+## Практика використання
+
+Digit приймає десяткові цифри Unicode. Decimal приймає цифри ASCII. Even та Odd відхиляють дробові значення без явного дозволу на відкидання дробової частини й завжди відхиляють нескінченності та NaN.

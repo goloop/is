@@ -4,17 +4,9 @@ import (
 	"github.com/goloop/g/v2"
 )
 
-// Even checks if a value is an even number.
-//
-// The function accepts a value of any type T that satisfies
-// the Numerable interface. If the `f` argument is provided
-// and set to true, the function ignores the fractional part
-// of the value when checking for evenness. For integer types,
-// it checks if the value is divisible by 2 without a remainder.
-// For floating-point types, it considers only the integer part
-// of the value and determines the parity of the integer part.
-// If the value has a non-zero fractional part and `f` is true,
-// it returns false since an even number cannot have a fractional part.
+// Even reports whether v has even parity.
+// A fractional value returns false unless f is true, in which case only the
+// integer part (truncated toward zero) is checked. NaN and infinities return false.
 //
 // Example usage:
 //
@@ -33,18 +25,9 @@ func Even[T Numerable](v T, f ...bool) bool {
 	return g.IsEven(v, f...)
 }
 
-// Odd checks if a value is an odd number.
-//
-// The function accepts a value of any type T that satisfies
-// the Numerable interface. If the `f` argument is provided
-// and set to true, the function ignores the fractional part
-// of the value when checking for oddness. For integer types,
-// it checks if the value is not divisible by 2 without a remainder.
-// For floating-point types, it considers only the integer part
-// of the value and determines the parity of the integer part.
-// If the value has a non-zero fractional part and `f` is true,
-// it returns true since an odd number cannot have a fractional part.
-// Otherwise, it returns the negation of the IsEven function.
+// Odd reports whether v has odd parity.
+// A fractional value returns false unless f is true, in which case only the
+// integer part (truncated toward zero) is checked. NaN and infinities return false.
 //
 // Example usage:
 //

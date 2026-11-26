@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Reject URLs with a port but no hostname. Accept year zero in RFC 3339 timestamps.
 
+Clarify number and character validation.
+
 ## [2.4.0] - 2026-10-24
 
 - Add date/time, network prefix/endpoint, BIC, country/currency/postal,
