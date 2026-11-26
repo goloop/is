@@ -153,7 +153,7 @@ func URL(v string) bool {
 		return false
 	}
 
-	return u.Scheme != "" && u.Host != ""
+	return u.Scheme != "" && u.Hostname() != ""
 }
 
 // Hostname checks if the string is a valid RFC 1123 hostname: one or more
