@@ -1,22 +1,9 @@
 package is
 
-import (
-	"regexp"
-	"strconv"
+import "strconv"
 
-	"github.com/goloop/g/v2"
-)
-
-var (
-	// The e164Regex is regular expression for E.164. The country code (first
-	// digit) is 1-9: no E.164 number starts with a zero.
-	e164Regex = regexp.MustCompile(`^\+[1-9]\d{0,14}$`)
-
-	// The phoneRegex matches a '+' followed by 1 to 15 digits, the maximum
-	// length of an international number under E.164, applied after the
-	// grouping separators have been removed. The first digit is 1-9.
-	phoneRegex = regexp.MustCompile(`^\+[1-9]\d{0,14}$`)
-)
+// maxE164Digits is the longest international number E.164 allows.
+const maxE164Digits = 15
 
 // isASCIIDigits reports whether s is non-empty and consists solely of
 // ASCII digits '0'..'9'. Unlike strconv.Atoi it rejects a leading '+'/'-'
@@ -53,7 +40,7 @@ func isASCIIDigits(s string) bool {
 //	is.IMSI("310150abc123456")  // Returns: false, invalid characters in MSIN
 //	is.IMSI("+10150123456789")  // Returns: false, sign is not a digit
 func IMSI(imsi string) bool {
-	// An IMSI is exactly 15 ASCII digits — no sign, no separators.
+	// An IMSI is exactly 15 ASCII digits - no sign, no separators.
 	// A single pass rejects everything else and allocates nothing.
 	return len(imsi) == 15 && isASCIIDigits(imsi)
 }
@@ -132,7 +119,12 @@ func IMEI[T string | int64](imei T) bool {
 // This function can be used to validate user input or data to ensure
 // it follows the E.164 standard for phone numbers.
 func E164(v string) bool {
-	return e164Regex.MatchString(v)
+	// A plus sign, a first digit that is not zero, at most 15 digits in all.
+	if len(v) < 2 || len(v) > maxE164Digits+1 || v[0] != '+' || v[1] == '0' {
+		return false
+	}
+
+	return isASCIIDigits(v[1:])
 }
 
 // Phone checks if the given string is a valid phone number.
@@ -157,5 +149,24 @@ func E164(v string) bool {
 // This function can be used to validate user input or data to ensure
 // it follows the specified format for phone numbers.
 func Phone(phone string) bool {
-	return phoneRegex.MatchString(g.Weed(phone, " ()-."))
+	// The same rule as E164, read past the grouping characters.
+	digits := -1 // -1 until the plus sign has been seen
+	for i := 0; i < len(phone); i++ {
+		c := phone[i]
+		switch {
+		case c == ' ' || c == '(' || c == ')' || c == '-' || c == '.':
+			continue
+		case digits < 0:
+			if c != '+' {
+				return false
+			}
+			digits = 0
+		case !isDigitByte(c) || (digits == 0 && c == '0') || digits == maxE164Digits:
+			return false
+		default:
+			digits++
+		}
+	}
+
+	return digits > 0
 }

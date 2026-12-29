@@ -5,65 +5,19 @@ import (
 	"strings"
 )
 
-var (
-	// The base64Regex is a regex pattern used to validate
-	// standard Base64 encoded strings.
-	// It matches strings that:
-	//  - consist of sequences of 4 valid Base64 characters (A-Za-z0-9+/),
-	//    repeated 0 or more times.
-	//  - optionally, end with a sequence of 2 valid Base64 characters
-	//    followed by '==', or 3 valid Base64 characters followed by '=',
-	//    or 4 valid Base64 characters.
-	base64Regex = regexp.MustCompile(
-		`^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|` +
-			`[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$`,
-	)
-
-	// The base64URLRegex is a regex pattern used to validate
-	// URL-safe Base64 encoded strings.
-	// It matches strings that:
-	//  - consist of sequences of 4 valid URL-safe Base64 characters
-	//    (A-Za-z0-9_-), repeated 0 or more times.
-	//  - optionally, end with a sequence of 2 valid URL-safe Base64 characters
-	//    followed by '==', or 3 valid URL-safe Base64 characters followed by
-	//    '=', or 4 valid URL-safe Base64 characters.
-	//
-	base64URLRegex = regexp.MustCompile(
-		`^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}(==)?|[A-Za-z0-9_-]{3}=?)?$`,
-	)
-
-	// The hexRegex is a regex pattern used to validate hexadecimal strings.
-	hexRegex = regexp.MustCompile(`^(#|0x)?[0-9a-fA-F]+$`)
-
-	// The binRegex is a regex pattern used to validate binary strings.
-	binRegex = regexp.MustCompile(`^(0b)?[01]+$`)
-
-	// The hexColorRegex is a regex pattern used to validate
-	// hexadecimal color strings.
-	hexColorRegex = regexp.MustCompile(`^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
-
-	// The rgbRegex is a regex pattern used to validate RGB color strings.
-	rgbColorRegex = regexp.MustCompile(
-		`^(rgb|RGB)\(\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*,` +
-			`\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*,` +
-			`\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*\)$`,
-	)
-
-	// Fixed-length lowercase/uppercase hex patterns for cryptographic
-	// hash digests. Unlike hexRegex, these intentionally forbid the '0x'
-	// and '#' prefixes: a real digest is exactly N hex nibbles, nothing
-	// more. The length alone is the discriminator between algorithms.
-	md5Regex    = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)  // 128-bit
-	sha1Regex   = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)  // 160-bit
-	sha256Regex = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)  // 256-bit
-	sha512Regex = regexp.MustCompile(`^[0-9a-fA-F]{128}$`) // 512-bit
-
-	// uuidRegex matches the canonical 8-4-4-4-12 hexadecimal UUID form.
-	uuidRegex = regexp.MustCompile(
-		`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-` +
-			`[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`,
-	)
+// rgbColorRegex is the pattern for an RGB color: three components in the
+// range 0-255, written as rgb(r, g, b).
+var rgbColorRegex = regexp.MustCompile(
+	`^(rgb|RGB)\(\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*,` +
+		`\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*,` +
+		`\s*([01]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])\s*\)$`,
 )
+
+// isBase64Byte reports whether c belongs to the standard Base64 alphabet.
+func isBase64Byte(c byte) bool { return isAlnumByte(c) || c == '+' || c == '/' }
+
+// isBase64URLByte reports whether c belongs to the URL-safe Base64 alphabet.
+func isBase64URLByte(c byte) bool { return isAlnumByte(c) || c == '-' || c == '_' }
 
 // Base64 validates whether a given string 'v' is a valid Base64
 // encoded string.
@@ -91,11 +45,24 @@ var (
 // Note: This function does not validate the content of the encoded data,
 // just the format of Base64 strings.
 func Base64(v string) bool {
-	if len(v) == 0 {
+	// Whole groups of four, the last of which may end in one or two '='.
+	n := len(v)
+	if n == 0 || n%4 != 0 {
 		return false
 	}
+	if v[n-1] == '=' {
+		n--
+		if v[n-1] == '=' {
+			n--
+		}
+	}
+	for i := 0; i < n; i++ {
+		if !isBase64Byte(v[i]) {
+			return false
+		}
+	}
 
-	return base64Regex.MatchString(v)
+	return true
 }
 
 // Base64URL validates whether a given string 'v' is a valid URL-safe Base64
@@ -127,11 +94,32 @@ func Base64(v string) bool {
 // Note: This function does not validate the content of the encoded data,
 // just the format of URL-safe Base64 strings.
 func Base64URL(v string) bool {
-	if len(v) == 0 {
+	// Padding is optional, but when present it has to be the right amount:
+	// "==" after two characters of the last group, "=" after three.
+	n, pad := len(v), 0
+	if n > 0 && v[n-1] == '=' {
+		n, pad = n-1, 1
+		if n > 0 && v[n-1] == '=' {
+			n, pad = n-1, 2
+		}
+	}
+	if n == 0 {
 		return false
 	}
+	for i := 0; i < n; i++ {
+		if !isBase64URLByte(v[i]) {
+			return false
+		}
+	}
 
-	return base64URLRegex.MatchString(v)
+	switch pad {
+	case 1:
+		return n%4 == 3
+	case 2:
+		return n%4 == 2
+	default:
+		return n%4 != 1
+	}
 }
 
 // Hex validates whether a given string 'v' is a valid hexadecimal value.
@@ -159,7 +147,14 @@ func Base64URL(v string) bool {
 // Note: This function does not validate semantic correctness,
 // just the format of hexadecimal values.
 func Hex(v string) bool {
-	return hexRegex.MatchString(v)
+	switch {
+	case strings.HasPrefix(v, "0x"):
+		v = v[2:]
+	case strings.HasPrefix(v, "#"):
+		v = v[1:]
+	}
+
+	return isHex(v)
 }
 
 // Bin validates whether a given string 'v' is a valid binary value.
@@ -187,7 +182,17 @@ func Hex(v string) bool {
 // Note: This function does not validate semantic correctness,
 // just the format of binary values.
 func Bin(v string) bool {
-	return binRegex.MatchString(v)
+	v = strings.TrimPrefix(v, "0b")
+	if v == "" {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		if v[i] != '0' && v[i] != '1' {
+			return false
+		}
+	}
+
+	return true
 }
 
 // HexColor validates whether a given string 'v' is a valid hexadecimal
@@ -219,7 +224,8 @@ func Bin(v string) bool {
 // Note: The function does not validate color semantic correctness,
 // just the format of hexadecimal RGB colors.
 func HexColor(v string) bool {
-	return hexColorRegex.MatchString(v)
+	v = strings.TrimPrefix(v, "#")
+	return (len(v) == 3 || len(v) == 6) && isHex(v)
 }
 
 // RGBColor validates whether a given string 'v' is a valid RGB color value.
@@ -269,18 +275,19 @@ func RGBColor(v string) bool {
 //	       "HNIobiLJJ1MoiNyuzf5ZaUCpMu889Q8AJaWjs") // Returns: true
 //	is.JWT("notajwt") // Returns: false
 func JWT(v string) bool {
-	parts := strings.SplitN(v, ".", 4)
-	if len(parts) != 3 {
+	// Exactly three parts, each a non-empty URL-safe Base64 value.
+	i := strings.IndexByte(v, '.')
+	if i < 0 {
 		return false
 	}
-
-	for _, part := range parts {
-		if !Base64URL(part) {
-			return false
-		}
+	j := strings.IndexByte(v[i+1:], '.')
+	if j < 0 {
+		return false
 	}
+	j += i + 1
 
-	return true
+	return strings.IndexByte(v[j+1:], '.') < 0 &&
+		Base64URL(v[:i]) && Base64URL(v[i+1:j]) && Base64URL(v[j+1:])
 }
 
 // MD5 checks if the given string is a valid MD5 hash.
@@ -304,7 +311,7 @@ func JWT(v string) bool {
 //	is.MD5("0xd41d8cd98f00b204e9800998ecf842")   // Returns: false
 //	is.MD5("notamd5hash")                         // Returns: false
 func MD5(v string) bool {
-	return md5Regex.MatchString(v)
+	return isHexLen(v, 32)
 }
 
 // SHA1 checks if the given string is a valid SHA-1 hash: exactly 40
@@ -316,7 +323,7 @@ func MD5(v string) bool {
 //	is.SHA1("da39a3ee5e6b4b0d3255bfef95601890afd80709") // Returns: true
 //	is.SHA1("da39a3ee")                                  // Returns: false
 func SHA1(v string) bool {
-	return sha1Regex.MatchString(v)
+	return isHexLen(v, 40)
 }
 
 // SHA256 checks if the given string is a valid SHA-256 hash: exactly 64
@@ -328,7 +335,7 @@ func SHA1(v string) bool {
 //	is.SHA256("e3b0c44298fc1c149afbf4c8996fb924" +
 //		"27ae41e4649b934ca495991b7852b855") // Returns: true
 func SHA256(v string) bool {
-	return sha256Regex.MatchString(v)
+	return isHexLen(v, 64)
 }
 
 // SHA512 checks if the given string is a valid SHA-512 hash: exactly 128
@@ -339,7 +346,7 @@ func SHA256(v string) bool {
 //
 //	is.SHA512(strings.Repeat("0", 128)) // Returns: true
 func SHA512(v string) bool {
-	return sha512Regex.MatchString(v)
+	return isHexLen(v, 128)
 }
 
 // UUID checks if the given string is a valid UUID in the canonical
@@ -357,5 +364,21 @@ func SHA512(v string) bool {
 //	is.UUID("550e8400e29b41d4a716446655440000")     // Returns: false
 //	is.UUID("not-a-uuid")                            // Returns: false
 func UUID(v string) bool {
-	return uuidRegex.MatchString(v)
+	if len(v) != 36 {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		switch i {
+		case 8, 13, 18, 23:
+			if v[i] != '-' {
+				return false
+			}
+		default:
+			if !isHexByte(v[i]) {
+				return false
+			}
+		}
+	}
+
+	return true
 }

@@ -3,7 +3,7 @@
 # is
 
 `is` is a comprehensive set of format-validation functions for the data types
-you meet in web, financial and general Go applications — emails, phone numbers,
+you meet in web, financial and general Go applications - emails, phone numbers,
 bank cards, IBANs, coordinates, IP/host/URL, hashes, UUIDs, character classes
 and number properties.
 
@@ -14,18 +14,18 @@ single spaces and hyphens between groups. Other contracts are documented below.
 
 ## Features
 
-- **Identity** — `Email`, `Nickname`, `VariableName`, `VariableNameFor`
+- **Identity** - `Email`, `Nickname`, `VariableName`, `VariableNameFor`
   (language-aware, reserved words included).
-- **Financial** — `BankCard` (Luhn + optional brand), `IBAN`/`IBANCountry`.
-- **Geographic** — `Latitude`, `Longitude`, `Coordinates` (string or `float64`).
-- **Network** — `IPv4`/`IPv6`/`IP`, `MAC`, `URL`, `Hostname`, `Domain`,
+- **Financial** - `BankCard` (Luhn + optional brand), `IBAN`/`IBANCountry`.
+- **Geographic** - `Latitude`, `Longitude`, `Coordinates` (string or `float64`).
+- **Network** - `IPv4`/`IPv6`/`IP`, `MAC`, `URL`, `Hostname`, `Domain`,
   `Phone`, `E164`.
-- **Character classes** — `Alpha`, `Alnum`, `Digit`, `Numeric`, `Decimal`,
+- **Character classes** - `Alpha`, `Alnum`, `Digit`, `Numeric`, `Decimal`,
   `Float`, `Lower`/`Upper`/`Title`, `Space`.
-- **Numbers** — `Even`/`Odd`, `Whole`, `Natural`, `Positive`/`Negative`/`Zero`.
-- **Encoding & format** — `Base64`/`Base64URL`, `Hex`/`Bin`, `HexColor`/
+- **Numbers** - `Even`/`Odd`, `Whole`, `Natural`, `Positive`/`Negative`/`Zero`.
+- **Encoding & format** - `Base64`/`Base64URL`, `Hex`/`Bin`, `HexColor`/
   `RGBColor`, `MD5`/`SHA1`/`SHA256`/`SHA512`, `UUID`, `JWT`.
-- **Telecom** — `IMEI`, `IMSI`.
+- **Telecom** - `IMEI`, `IMSI`.
 
 ## Installation
 

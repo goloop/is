@@ -7,15 +7,15 @@ import (
 
 // decimalNumberRegex matches a plain decimal number with an optional sign:
 // integer, fractional, or both. It deliberately rejects every Go-specific
-// float spelling that strconv.ParseFloat would otherwise accept — scientific
+// float spelling that strconv.ParseFloat would otherwise accept - scientific
 // notation ("1e1"), hexadecimal floats ("0x1p4"), and digit separators
-// ("1_0") — so a coordinate parsed from user input cannot smuggle in an
+// ("1_0") - so a coordinate parsed from user input cannot smuggle in an
 // exotic literal.
 var decimalNumberRegex = regexp.MustCompile(`^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$`)
 
 // parseCoordinate converts a coordinate value to float64. For float64 input
 // it is returned as-is (no string round-trip, no allocation). For string
-// input it must be a plain decimal number — see decimalNumberRegex.
+// input it must be a plain decimal number - see decimalNumberRegex.
 func parseCoordinate[T string | float64](v T) (float64, bool) {
 	switch x := any(v).(type) {
 	case float64:

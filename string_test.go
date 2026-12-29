@@ -62,7 +62,7 @@ func TestNumeric(t *testing.T) {
 		{"三・十四", false}, // CJK numerals (category Lo)
 		{"⅕", false},    // vulgar fraction (category No)
 		{"一", false},    // CJK numeral
-		{"שלום", false}, // Hebrew word ("peace") — letters, not digits
+		{"שלום", false}, // Hebrew word ("peace") - letters, not digits
 		{"ΑΒΓ", false},  // Greek letters
 		{"ԱԲԳ", false},  // Armenian letters
 

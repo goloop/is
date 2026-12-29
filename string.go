@@ -46,8 +46,8 @@ func Digit(s string) bool {
 // Numeric checks whether a string represents a number: an optional leading
 // '+' or '-' sign, decimal digits, and at most one decimal/grouping
 // separator. The digits may come from any writing system whose decimal
-// digits are classified as Unicode "Number, decimal digit" (category Nd) —
-// e.g. ASCII, Arabic-Indic, Devanagari, Thai — so localized input validates
+// digits are classified as Unicode "Number, decimal digit" (category Nd) -
+// e.g. ASCII, Arabic-Indic, Devanagari, Thai - so localized input validates
 // out of the box.
 //
 // What it deliberately rejects:

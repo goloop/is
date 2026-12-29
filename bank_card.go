@@ -169,8 +169,8 @@ var anyCreditCard = sync.OnceValue(func() *regexp.Regexp {
 // cardPatterns holds the brand-specific regular expression for every
 // CardKind. The patterns are unexported and immutable from the outside.
 var cardPatterns = map[CardKind]*regexp.Regexp{
-	Visa:                    regexp.MustCompile(`^4[0-9]{12}(?:[0-9]{3})?$`),
-	MasterCard:              regexp.MustCompile(`^5[1-5][0-9]{14}$`),
+	Visa:                    regexp.MustCompile(`^4[0-9]{12}(?:[0-9]{3}){0,2}$`),
+	MasterCard:              regexp.MustCompile(`^(?:5[1-5][0-9]{14}|2(?:22[1-9][0-9]{12}|2[3-9][0-9]{13}|[3-6][0-9]{14}|7[01][0-9]{13}|720[0-9]{12}))$`),
 	AmericanExpress:         regexp.MustCompile(`^3[47][0-9]{13}$`),
 	DiscoverCard:            regexp.MustCompile(`^6(?:011\d{12}|5\d{14}|4[4-9]\d{13}|22(?:1(?:2[6-9]|[3-9]\d)|[2-8]\d{2}|9(?:[01]\d|2[0-5]))\d{10})$`),
 	DCI:                     regexp.MustCompile(`^3(?:0[0-5]|[68][0-9])[0-9]{11}$`),

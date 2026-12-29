@@ -1,4 +1,4 @@
-# is — reference
+# is - reference
 
 The full reference for the `is` package: the validation contract, every
 function grouped by topic, the `CardKind` brands, and practical recipes.
@@ -79,7 +79,7 @@ aliases.
 ```go
 is.Email("user@example.com")            // true
 is.Nickname("user@123", true)           // false (strict)
-ok, err := is.VariableNameFor("class", "python") // false, nil — reserved word
+ok, err := is.VariableNameFor("class", "python") // false, nil - reserved word
 ```
 
 ## Financial
@@ -121,7 +121,7 @@ func Coordinates[T string | float64](lat, lon T) bool
 ```
 
 Validate a latitude (`-90..90`), longitude (`-180..180`), or a pair. The string
-path accepts plain decimals only — scientific notation, hexadecimal floats and
+path accepts plain decimals only - scientific notation, hexadecimal floats and
 digit separators are rejected; the `float64` path validates the numeric range.
 
 ```go
@@ -165,7 +165,7 @@ func Numeric(s string) bool  func Decimal(s string) bool  func Float(s string) b
 Character-class predicates over the whole string. `Alpha` is letters only,
 `Alnum` Unicode letters and numbers, `Digit` Unicode decimal digits (`Decimal` checks ASCII digits), `Lower`/`Upper`/`Title` case
 checks, `Space` whitespace. `Numeric` accepts only true decimal digits (Unicode
-category `Nd`) — letter-based numerals, CJK/Roman numerals and lone signs are
+category `Nd`) - letter-based numerals, CJK/Roman numerals and lone signs are
 rejected. `Decimal` and `Float` validate numeric literals.
 
 ```go
@@ -228,7 +228,7 @@ func IMSI(imsi string) bool
 ```
 
 `IMEI` validates the 15-digit equipment identity (with Luhn check) from a string
-or an `int64`; `IMSI` the subscriber identity. Both accept digits only — a
+or an `int64`; `IMSI` the subscriber identity. Both accept digits only - a
 leading sign is rejected.
 
 ```go
@@ -267,7 +267,7 @@ identifiers, pass `true` so only the conservative character set is accepted;
 keep the lenient default for internal data you already trust.
 
 **Require a brand only when you must.** `BankCard(num)` accepts any valid brand;
-add `CardKind` constants only when your flow is limited to specific networks —
+add `CardKind` constants only when your flow is limited to specific networks -
 over-constraining rejects otherwise-valid cards.
 
 **Validate the value, not its text, when you already have a number.** The

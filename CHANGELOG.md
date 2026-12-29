@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.2] - 2026-12-29
+
+Accept MasterCard numbers of the 2221-2720 range and 19-digit Visa numbers.
+
+Fold only ASCII letters in the lenient IBAN mode, so a character that merely
+upper-cases to a letter is no longer read as one.
+
+Check hashes, UUID, Base64, JWT, hex, phone, host name, email, nickname, BIC,
+ISBN and country code without patterns or allocations; the results are the
+same and the checks are several times faster.
+
 ## [2.4.1] - 2026-11-26
 
 Reject URLs with a port but no hostname. Accept year zero in RFC 3339 timestamps.
@@ -73,10 +84,10 @@ This is a major release published under the module path
 positives, and modernizes the implementation. Go 1.24+ is required.
 
 ### Added
-- `SHA1`, `SHA256`, `SHA512` — fixed-length hash digest validators.
-- `UUID` — canonical 8-4-4-4-12 UUID validator.
-- `URL`, `Hostname`, `Domain`, `MAC` — network identifier validators.
-- `IBANCountry` — returns the country code of a valid IBAN.
+- `SHA1`, `SHA256`, `SHA512` - fixed-length hash digest validators.
+- `UUID` - canonical 8-4-4-4-12 UUID validator.
+- `URL`, `Hostname`, `Domain`, `MAC` - network identifier validators.
+- `IBANCountry` - returns the country code of a valid IBAN.
 - `CardKind` type and brand constants for `BankCard`.
 - Identifier configs for C#, Dart, Bash, Elixir, Erlang, Julia,
   Objective-C, VB.NET, COBOL, Fortran, Prolog, Eiffel, and Assembly, so

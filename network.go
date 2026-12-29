@@ -4,16 +4,7 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
-	"regexp"
 	"strings"
-)
-
-// hostnameRegex matches an RFC 1123 hostname: one or more dot-separated
-// labels, each 1-63 characters of letters/digits/hyphens, not starting or
-// ending with a hyphen. The total length is bounded separately (<= 253).
-var hostnameRegex = regexp.MustCompile(
-	`^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*` +
-		`[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`,
 )
 
 // IPv4 checks if the string is a valid representation of an IPv4 address.
@@ -176,7 +167,31 @@ func Hostname(v string) bool {
 		return false
 	}
 
-	return hostnameRegex.MatchString(v)
+	// Labels of letters, digits and hyphens, 1 to 63 characters each, that
+	// neither start nor end with a hyphen.
+	label := 0
+	for i := 0; i < len(v); i++ {
+		c := v[i]
+		switch {
+		case c == '.':
+			if label == 0 || v[i-1] == '-' {
+				return false
+			}
+			label = 0
+			continue
+		case c == '-':
+			if label == 0 {
+				return false
+			}
+		case !isAlnumByte(c):
+			return false
+		}
+		if label++; label > 63 {
+			return false
+		}
+	}
+
+	return label > 0 && v[len(v)-1] != '-'
 }
 
 // Domain checks if the string is a valid domain name: a hostname (see

@@ -2,7 +2,6 @@ package is
 
 import (
 	"encoding/base32"
-	"encoding/hex"
 	"encoding/json"
 	"mime"
 	"net/netip"
@@ -138,11 +137,7 @@ func Base32(s string, padded ...bool) bool {
 
 // SHA384 checks exactly 96 hexadecimal characters (either case).
 func SHA384(s string) bool {
-	if len(s) != 96 {
-		return false
-	}
-	_, err := hex.DecodeString(s)
-	return err == nil
+	return isHexLen(s, 96)
 }
 
 // UUIDv4 checks the UUID text form, version 4, and RFC 9562 variant bits.

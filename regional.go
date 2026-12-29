@@ -7,7 +7,19 @@ import (
 
 // CountryCode checks an assigned ISO 3166-1 alpha-2 code in uppercase.
 // Reserved/user-assigned codes (including UK and XK) are not ISO assignments.
-func CountryCode(s string) bool { return len(s) == 2 && strings.Contains(countryCodes, " "+s+" ") }
+func CountryCode(s string) bool {
+	return len(s) == 2 && isUpperByte(s[0]) && isUpperByte(s[1]) &&
+		countrySet[int(s[0]-'A')*26+int(s[1]-'A')]
+}
+
+// countrySet holds one flag per pair of letters, set for the pairs listed in
+// countryCodes, so a lookup is two comparisons and an index.
+var countrySet = func() (set [26 * 26]bool) {
+	for _, code := range strings.Fields(countryCodes) {
+		set[int(code[0]-'A')*26+int(code[1]-'A')] = true
+	}
+	return set
+}()
 
 // CurrencyCode checks an uppercase ISO 4217 code in SIX List One, including
 // fund, metal, testing (XTS) and no-currency (XXX) codes. It does not imply tender.
@@ -15,9 +27,18 @@ func CurrencyCode(s string) bool { return len(s) == 3 && strings.Contains(curren
 
 // BIC checks ISO 9362 identifier syntax and its ISO country code. XK is also
 // accepted for Kosovo. It does not query the directory of assigned identifiers.
-func BIC(s string) bool { return bicPattern.MatchString(s) && (CountryCode(s[4:6]) || s[4:6] == "XK") }
-
-var bicPattern = regexp.MustCompile(`^[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$`)
+func BIC(s string) bool {
+	if len(s) != 8 && len(s) != 11 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		// The country code is letters only; the rest takes digits too.
+		if !isUpperByte(s[i]) && (i == 4 || i == 5 || !isDigitByte(s[i])) {
+			return false
+		}
+	}
+	return CountryCode(s[4:6]) || s[4:6] == "XK"
+}
 
 // PostalCode checks the regional syntax of a postal code. Country must be an
 // uppercase ISO alpha-2 code. Unsupported countries return false. This does not

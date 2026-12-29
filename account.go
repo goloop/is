@@ -1,20 +1,9 @@
 package is
 
-import (
-	"regexp"
-	"unicode/utf8"
-)
+import "unicode"
 
-// Regular expressions for nickname validation
-var (
-	// Unicode regex: Allows Unicode letters (\p{L}), numbers (\p{N}),
-	// and underscores (_), 1 to 15 characters.
-	unicodeNicknameRegex = regexp.MustCompile(`^[\p{L}\p{N}_]{1,15}$`)
-
-	// ASCII regex: Allows ASCII letters (A-Za-z), numbers (0-9),
-	// and underscores (_), 1 to 15 characters.
-	asciiNicknameRegex = regexp.MustCompile(`^[A-Za-z0-9_]{1,15}$`)
-)
+// maxNicknameLen is the longest nickname, in characters.
+const maxNicknameLen = 15
 
 // Nickname checks if the provided string is a valid nickname.
 //
@@ -47,23 +36,25 @@ var (
 //	    fmt.Println("Invalid nickname in strict mode!")
 //	}
 func Nickname(nickname string, strict ...bool) bool {
-	// Check the length in characters (runes). The input is validated as-is,
-	// without trimming, per the package's no-cleaning principle.
-	length := utf8.RuneCountInString(nickname)
-	if length < 1 || length > 15 {
-		return false
-	}
-
-	// Determine if strict mode is enabled.
 	isStrict := len(strict) > 0 && strict[0]
 
-	// Select the appropriate regex based on the mode.
-	var regex *regexp.Regexp
-	if isStrict {
-		regex = asciiNicknameRegex
-	} else {
-		regex = unicodeNicknameRegex
+	// The input is validated as-is, without trimming, per the package's
+	// no-cleaning principle. The length is counted in characters.
+	length := 0
+	for _, r := range nickname {
+		switch {
+		case r == '_':
+		case isStrict:
+			if r >= 0x80 || !isAlnumByte(byte(r)) {
+				return false
+			}
+		case !unicode.IsLetter(r) && !unicode.IsNumber(r):
+			return false
+		}
+		if length++; length > maxNicknameLen {
+			return false
+		}
 	}
 
-	return regex.MatchString(nickname)
+	return length > 0
 }

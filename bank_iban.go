@@ -86,11 +86,10 @@ United Kingdom*GB*true*22*true*true*GB33BUKB20201555555555
 Russia*RU*false*33*true*true*RU0204452560040702810412345678901
 */
 
-import (
-	"strings"
+import "github.com/goloop/g/v2"
 
-	"github.com/goloop/g/v2"
-)
+// maxIBANLen is the longest IBAN the standard allows.
+const maxIBANLen = 34
 
 // CalculateIBANChecksum returns the ISO 7064 MOD-97-10 check value of the
 // given (already rearranged) IBAN string. Each letter A-Z is expanded to its
@@ -101,21 +100,26 @@ import (
 // It returns -1 if the input contains any character outside [0-9A-Z].
 // A rearranged IBAN is valid precisely when this value equals 1.
 func CalculateIBANChecksum(iban string) int {
-	rem := 0
-	for _, r := range iban {
-		switch {
-		case r >= '0' && r <= '9':
-			rem = (rem*10 + int(r-'0')) % 97
-		case r >= 'A' && r <= 'Z':
-			// A letter expands to two digits (10..35), so the running
-			// remainder shifts by two decimal places.
-			rem = (rem*100 + int(r-'A') + 10) % 97
+	return ibanRemainder(0, iban, 0, len(iban))
+}
+
+// ibanRemainder continues the ISO 7064 MOD-97-10 remainder rem over
+// s[from:to], reading a letter as the two-digit number it stands for. It
+// returns -1 once anything other than a digit or an uppercase letter is met.
+func ibanRemainder[T string | []byte](rem int, s T, from, to int) int {
+	if rem < 0 {
+		return -1
+	}
+	for i := from; i < to; i++ {
+		switch c := s[i]; {
+		case isDigitByte(c):
+			rem = (rem*10 + int(c-'0')) % 97
+		case isUpperByte(c):
+			rem = (rem*100 + int(c-'A') + 10) % 97
 		default:
-			// Invalid character found.
 			return -1
 		}
 	}
-
 	return rem
 }
 
@@ -163,37 +167,64 @@ func CalculateIBANChecksum(iban string) int {
 //	iban = strings.ToUpper(iban)
 //	is.Iban(iban, true) // Returns: true
 func Iban(iban string, strict ...bool) bool {
-	if !g.All(strict...) {
-		// Remove spaces and convert to uppercase.
-		iban = strings.ToUpper(strings.ReplaceAll(iban, " ", ""))
-	} else {
+	if g.All(strict...) {
 		// In strict mode, only ASCII digits and uppercase letters are
 		// allowed: no spaces, lowercase, or punctuation.
-		for _, ch := range iban {
-			isDigit := ch >= '0' && ch <= '9'
-			isUpper := ch >= 'A' && ch <= 'Z'
-			if !isDigit && !isUpper {
-				return false
-			}
-		}
+		return validIBAN(iban)
 	}
 
+	var buf [maxIBANLen]byte
+	folded, ok := foldIBAN(buf[:0], iban)
+	return ok && validIBAN(folded)
+}
+
+// foldIBAN appends iban to dst without its spaces and with its ASCII letters
+// in upper case, which is the form the checks work on. Only ASCII letters are
+// folded: a character that merely upper-cases to one is not that letter, and
+// treating it as such would accept text that is not an IBAN. It reports false
+// when the result cannot be an IBAN at all, being longer than any or not
+// ASCII.
+func foldIBAN(dst []byte, iban string) ([]byte, bool) {
+	for i := 0; i < len(iban); i++ {
+		c := iban[i]
+		switch {
+		case c == ' ':
+			continue
+		case c >= 0x80 || len(dst) == cap(dst):
+			return nil, false
+		case c-'a' < 26:
+			c -= 'a' - 'A'
+		}
+		dst = append(dst, c)
+	}
+	return dst, true
+}
+
+// validIBAN checks an IBAN in its electronic form: the country code, the
+// check digits, the national structure and the checksum.
+func validIBAN[T string | []byte](iban T) bool {
 	// IBAN must be at least 4 characters long to extract
 	// country code and checksum.
-	if len(iban) < 4 || iban[2] < '0' || iban[2] > '9' || iban[3] < '0' || iban[3] > '9' {
+	if len(iban) < 4 || !isDigitByte(iban[2]) || !isDigitByte(iban[3]) {
 		return false
 	}
 
-	// Check if the length matches the expected length for the country.
-	countryCode := iban[0:2]
-	if !validBBAN(iban[4:], ibanStructures[countryCode]) {
+	// Check digits run from 02 to 98; the rest cannot come out of the
+	// calculation.
+	if check := int(iban[2]-'0')*10 + int(iban[3]-'0'); check < 2 || check > 98 {
 		return false
 	}
 
-	// Move the first four characters to the end of the string and verify
-	// the ISO 7064 MOD-97-10 check value (a valid IBAN yields exactly 1).
-	rearrangedIban := iban[4:] + iban[0:4]
-	return iban[2:4] >= "02" && iban[2:4] <= "98" && CalculateIBANChecksum(rearrangedIban) == 1
+	// Check the national structure, which also fixes the length.
+	country := [2]byte{iban[0], iban[1]}
+	if !validBBAN(iban, 4, ibanStructures[string(country[:])]) {
+		return false
+	}
+
+	// Read the first four characters after the rest and verify the
+	// ISO 7064 MOD-97-10 check value (a valid IBAN yields exactly 1).
+	rem := ibanRemainder(0, iban, 4, len(iban))
+	return ibanRemainder(rem, iban, 0, 4) == 1
 }
 
 // IBAN is a synonym for the Iban function. This naming approach adheres
@@ -219,28 +250,30 @@ func IBAN(iban string, strict ...bool) bool {
 //	is.IBANCountry("gb82 west 1234 5698 7654 32") // Returns: "GB", true
 //	is.IBANCountry("DE0037040044053201300")      // Returns: "", false
 func IBANCountry(iban string, strict ...bool) (string, bool) {
-	if !Iban(iban, strict...) {
+	if g.All(strict...) {
+		if !validIBAN(iban) {
+			return "", false
+		}
+		return iban[0:2], true
+	}
+
+	var buf [maxIBANLen]byte
+	folded, ok := foldIBAN(buf[:0], iban)
+	if !ok || !validIBAN(folded) {
 		return "", false
 	}
-
-	// Re-apply the non-strict normalization so the returned code matches
-	// what was validated (upper-case, spaces removed).
-	if !g.All(strict...) {
-		iban = strings.ToUpper(strings.ReplaceAll(iban, " ", ""))
-	}
-
-	return iban[0:2], true
+	return string(folded[0:2]), true
 }
 
 // validBBAN checks the complete national character grammar.
-func validBBAN(s, pattern string) bool {
+func validBBAN[T string | []byte](s T, pos int, pattern string) bool {
 	if pattern == "" {
 		return false
 	}
-	pos, count := 0, 0
+	count := 0
 	for i := 0; i < len(pattern); i++ {
 		c := pattern[i]
-		if c >= '0' && c <= '9' {
+		if isDigitByte(c) {
 			count = count*10 + int(c-'0')
 			continue
 		}
@@ -251,7 +284,7 @@ func validBBAN(s, pattern string) bool {
 			if pos >= len(s) {
 				return false
 			}
-			digit, letter := s[pos] >= '0' && s[pos] <= '9', s[pos] >= 'A' && s[pos] <= 'Z'
+			digit, letter := isDigitByte(s[pos]), isUpperByte(s[pos])
 			if (c == 'n' && !digit) || (c == 'a' && !letter) || (c == 'c' && !digit && !letter) {
 				return false
 			}

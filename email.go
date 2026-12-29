@@ -1,31 +1,38 @@
 package is
 
 import (
-	"regexp"
 	"strings"
+	"unicode"
 )
 
-var (
-	// Regular expression pattern for a valid email slug (domain part):
-	// runs of letters/digits joined by single '.' or '-' separators. A slug
-	// starts and ends with a letter or digit and never contains two
-	// separators in a row, so "a..b" and "a--b" are rejected.
-	slugPattern = `[\p{L}\p{N}]+(?:[.-][\p{L}\p{N}]+)*`
+// emailRuns walks one side of an address. A side is made of runs of letters
+// and digits joined by single '.' or '-' separators, so it never starts or
+// ends with a separator and never has two in a row ("a..b", "a--b", "a.-b").
+// The local part also takes a practical subset of the RFC 5322 atext
+// characters, _ + % and =, which admits plus-addressing ("user+tag") and
+// underscores ("user_name").
+//
+// It reports whether the side is well formed, the separator in front of its
+// last run (zero when there is one run only) and the length of that run in
+// characters.
+func emailRuns(s string, local bool) (ok bool, sep byte, last int) {
+	for _, r := range s {
+		if r == '.' || r == '-' {
+			if last == 0 {
+				return false, 0, 0
+			}
+			sep, last = byte(r), 0
+			continue
+		}
+		if !unicode.IsLetter(r) && !unicode.IsNumber(r) &&
+			!(local && (r == '_' || r == '%' || r == '+' || r == '=')) {
+			return false, 0, 0
+		}
+		last++
+	}
 
-	// Pattern for the email local part: runs of a practical subset of RFC 5322
-	// atext characters (letters, digits and _ + % = ) joined by single '.' or
-	// '-' separators. This admits common deliverable addresses such as
-	// plus-addressing ("user+tag") and underscores ("user_name") while still
-	// rejecting a leading/trailing separator and two separators in a row
-	// ("a--b", "a.-b").
-	localPattern = `[\p{L}\p{N}_%+=]+(?:[.-][\p{L}\p{N}_%+=]+)*`
-
-	// Compiled regex for the local part of the email.
-	localRegex = regexp.MustCompile(`^` + localPattern + `$`)
-
-	// Compiled regex for the domain part of the email.
-	domainRegex = regexp.MustCompile(`^` + slugPattern + `\.[\p{L}\p{N}]{2,}$`)
-)
+	return last > 0, sep, last
+}
 
 // Email validates an email address and returns a boolean result.
 // The function checks for email length, splits the email into local and
@@ -41,7 +48,7 @@ var (
 //
 // The function performs only a format check, so it does not clean spaces
 // at the beginning and end of a line, does not remove tab characters and
-// carriage returns to a new line. You can use the g.Wedd and g.Trim
+// carriage returns to a new line. You can use the g.Weed and g.Trim
 // functions for it:
 //
 //	is.Email(g.Trim(" test@example.com\n"))   // Output: true
@@ -66,9 +73,12 @@ func Email(email string) bool {
 	}
 
 	// Check if both parts are valid.
-	if !localRegex.MatchString(local) || !domainRegex.MatchString(domain) {
+	if ok, _, _ := emailRuns(local, true); !ok {
 		return false
 	}
 
-	return true
+	// The domain ends in a dot and a top-level label of two or more
+	// characters.
+	ok, sep, last := emailRuns(domain, false)
+	return ok && sep == '.' && last >= 2
 }
