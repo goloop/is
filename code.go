@@ -201,6 +201,7 @@ var reservedWords = map[string]map[string]struct{}{
 		"typealias": {}, "unowned": {}, "var": {}, "weak": {}, "where": {},
 		"while": {}, "willSet": {}, "break": {}, "fallthrough": {}, "left": {},
 		"public": {}, "type": {}, "postfix": {}, "convenience": {},
+		"Any": {}, "Self": {}, "rethrows": {},
 	},
 
 	"sql": {
@@ -247,6 +248,8 @@ var reservedWords = map[string]map[string]struct{}{
 		"retry": {}, "return": {}, "self": {}, "super": {}, "then": {},
 		"undef": {}, "unless": {}, "until": {}, "when": {}, "while": {},
 		"class": {}, "true": {}, "yield": {},
+		"BEGIN": {}, "END": {}, "__ENCODING__": {}, "__FILE__": {},
+		"__LINE__": {},
 	},
 
 	"csharp": {
@@ -360,8 +363,8 @@ var reservedWords = map[string]map[string]struct{}{
 	},
 
 	"perl": {
-		"__data__": {}, "__end__": {}, "__file__": {}, "__line__": {},
-		"begin": {}, "check": {}, "end": {}, "init": {}, "unitcheck": {},
+		"__DATA__": {}, "__END__": {}, "__FILE__": {}, "__LINE__": {},
+		"BEGIN": {}, "CHECK": {}, "END": {}, "INIT": {}, "UNITCHECK": {},
 		"and": {}, "cmp": {}, "continue": {}, "do": {}, "else": {},
 		"elsif": {}, "eq": {}, "for": {}, "foreach": {}, "ge": {},
 		"gt": {}, "if": {}, "le": {}, "lt": {}, "ne": {}, "not": {},
@@ -441,10 +444,10 @@ var reservedWords = map[string]map[string]struct{}{
 
 	"r": {
 		"if": {}, "else": {}, "repeat": {}, "while": {}, "function": {},
-		"for": {}, "in": {}, "next": {}, "break": {}, "true": {},
-		"false": {}, "null": {}, "inf": {}, "nan": {}, "na": {},
-		"na_integer_": {}, "na_real_": {}, "na_complex_": {},
-		"na_character_": {},
+		"for": {}, "in": {}, "next": {}, "break": {}, "TRUE": {},
+		"FALSE": {}, "NULL": {}, "Inf": {}, "NaN": {}, "NA": {},
+		"NA_integer_": {}, "NA_real_": {}, "NA_complex_": {},
+		"NA_character_": {},
 	},
 
 	"matlab": {
@@ -771,7 +774,7 @@ var languageConfigs = map[string]languageConfig{
 		caseSensitive: true,
 		allowUnicode:  true,
 		checkFirst: func(r rune) bool {
-			return unicode.IsLetter(r) || r == '.' || r == '_'
+			return unicode.IsLetter(r) || r == '.'
 		},
 		validChars: func(r rune) bool {
 			return unicode.IsLetter(r) ||
@@ -1150,13 +1153,22 @@ func VariableNameFor(v string, language string) (bool, error) {
 				return false, nil
 			}
 		default:
-			checkWord = strings.ToLower(checkWord)
-			for reserved := range langWords {
-				if strings.ToLower(reserved) == checkWord {
-					return false, nil
-				}
+			// The words of a case-insensitive language are kept in lower case.
+			if _, isReserved := langWords[strings.ToLower(checkWord)]; isReserved {
+				return false, nil
 			}
 		}
+
+		// A keyword can itself end with a mark: "defined?" in Ruby.
+		if _, isReserved := langWords[v]; isReserved {
+			return false, nil
+		}
+	}
+
+	// In R a dot followed by a digit starts a number, not a name.
+	if language == "r" && len(runes) > 1 && runes[0] == '.' &&
+		unicode.IsNumber(runes[1]) {
+		return false, nil
 	}
 
 	// Special cases for Ruby.
